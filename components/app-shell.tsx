@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { PwaInstallButton } from "@/components/pwa-install-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const links = [
@@ -259,6 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </p>
             </div>
             <div className="ml-auto flex items-center gap-2">
+              <PwaInstallButton className="btn btn-ghost h-10 sm:h-auto sm:!px-3 gap-2" />
               <ThemeToggle />
               <Link href="/trades/new" prefetch className="btn btn-primary hidden sm:inline-flex">
                 <Plus size={16} /> Tambah Trade
