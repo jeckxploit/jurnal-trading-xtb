@@ -1,9 +1,8 @@
 /* Service worker ringan untuk Jurnal Trading XTB.
  * Versi cache: naikkan angka di bawah setiap kali aset inti berubah. */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = `jurnal-xtb-${CACHE_VERSION}`;
 const STATIC_CACHE = `${CACHE_NAME}-static`;
-const PAGE_CACHE = `${CACHE_NAME}-pages`;
 
 const PRECACHE = [
   "/offline.html",
@@ -28,7 +27,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key.startsWith("jurnal-xtb-") && key !== STATIC_CACHE && key !== PAGE_CACHE)
+          .filter((key) => key.startsWith("jurnal-xtb-") && key !== STATIC_CACHE)
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
@@ -36,30 +35,34 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-async function cacheFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+async function cacheFirst(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
 
-  const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
-  return response;
-}
-
-async function networkFirst(request, cacheName, fallback) {
-  const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    if (response && response.ok && response.type === "basic") {
+      cache.put(request, response.clone());
+    }
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    if (fallback) {
-      const offline = await caches.match(fallback);
-      if (offline) return offline;
-    }
+    const fallback = await cache.match(request);
+    if (fallback) return fallback;
     throw error;
+  }
+}
+
+async function networkNavigation(request) {
+  try {
+    const response = await fetch(request);
+    // Jangan cache HTML navigasi: chunk Next.js berubah tiap deploy.
+    return response;
+  } catch {
+    const cache = await caches.open(STATIC_CACHE);
+    const offline = await cache.match("/offline.html");
+    if (offline) return offline;
+    return Response.error();
   }
 }
 
@@ -70,21 +73,29 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Jangan cachekan export CSV maupun endpoint dinamis lain.
-  if (url.pathname.startsWith("/evaluasi/export")) return;
+  // Jangan ganggu endpoint dinamis/aksi.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/evaluasi/export") ||
+    url.pathname.startsWith("/_next/data/")
+  ) {
+    return;
+  }
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkNavigation(request));
+    return;
+  }
 
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/manifest.json" ||
-    url.pathname === "/favicon.ico"
+    url.pathname === "/favicon.ico" ||
+    url.pathname === "/offline.html"
   ) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
-    return;
+    event.respondWith(cacheFirst(request));
   }
-
-  const isNavigation = request.mode === "navigate";
-  event.respondWith(networkFirst(request, PAGE_CACHE, isNavigation ? "/offline.html" : undefined));
 });
 
 self.addEventListener("message", (event) => {
