@@ -11,7 +11,7 @@ export async function GET() {
   return new NextResponse(body, {
     headers: {
       "Content-Type": "application/javascript; charset=utf-8",
-      "Cache-Control": "public, max-age=0, must-revalidate",
+      "Cache-Control": "no-cache, must-revalidate",
       "Service-Worker-Allowed": "/",
     },
   });
