@@ -56,7 +56,7 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
         setHelpMessage("Tekan tombol Bagikan di browser, lalu pilih Tambahkan ke Layar Utama.");
       } else {
         setHelpMessage(
-          "Buka menu browser (⋮), lalu pilih Install app atau Tambahkan ke layar utama.",
+          "Untuk memasang sebagai aplikasi, pilih Install app di menu Chrome (⋮). Add to Home screen bisa hanya membuat shortcut. Jika Install app tidak muncul, perbarui Chrome lalu buka situs ini kembali.",
         );
       }
       return;

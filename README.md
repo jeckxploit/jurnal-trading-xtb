@@ -53,7 +53,7 @@ Buka http://localhost:3000
 
 Aplikasi ini sudah menyertakan `public/manifest.json`, ikon di `public/icons/`, halaman `public/offline.html`, dan service worker ringan di `public/sw.js`.
 
-- Klik tombol **Install** di header untuk memasang aplikasi jika browser mendukung prompt install. Jika tidak, gunakan menu browser → **Install app / Add to Home screen** (iOS: **Share → Add to Home Screen**).
+- Klik tombol **Install** di header untuk memasang aplikasi jika browser mendukung prompt install. Jika prompt tidak tersedia di Android, gunakan Chrome → **Install app**; **Add to Home screen** dapat membuat shortcut biasa. Di iOS, gunakan **Share → Add to Home Screen**.
 - Service worker hanya didaftarkan di build produksi (`npm run build && npm run start`), bukan saat `npm run dev`, supaya aset tidak tercache saat development.
 - Ikon dan halaman offline memakai *cache-first*; navigasi memakai *network-first* dengan fallback offline. Chunk `/_next/static` tidak dicache oleh service worker agar tidak menyajikan bundle lama setelah deploy; manifest selalu diminta dari jaringan. Export CSV sengaja tidak dicache.
 - Jika mengubah aset shell, naikkan `CACHE_VERSION` di `public/sw.js`. Saat controller service worker berubah, halaman dimuat ulang sekali agar HTML dan chunk berasal dari deployment yang sama.
