@@ -18,6 +18,7 @@ function isStandalone() {
 export function PwaInstallButton({ className = "" }: { className?: string }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const [helpMessage, setHelpMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isStandalone()) {
@@ -43,12 +44,26 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
     };
   }, []);
 
-  if (installed || !promptEvent) return null;
+  if (installed) return null;
 
   async function install() {
-    if (!promptEvent) return;
-    await promptEvent.prompt();
+    if (!promptEvent) {
+      if (process.env.NODE_ENV !== "production") {
+        setHelpMessage(
+          "Pemasangan tersedia pada situs produksi. Service worker sengaja dinonaktifkan saat development.",
+        );
+      } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        setHelpMessage("Tekan tombol Bagikan di browser, lalu pilih Tambahkan ke Layar Utama.");
+      } else {
+        setHelpMessage(
+          "Buka menu browser (⋮), lalu pilih Install app atau Tambahkan ke layar utama.",
+        );
+      }
+      return;
+    }
+
     try {
+      await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
       if (outcome === "accepted") setInstalled(true);
     } finally {
@@ -57,15 +72,41 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={install}
-      className={className}
-      title="Install aplikasi"
-      aria-label="Install aplikasi"
-    >
-      <Download size={17} />
-      <span className="hidden sm:inline">Install App</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={install}
+        className={className}
+        title="Install aplikasi"
+        aria-label="Install aplikasi"
+      >
+        <Download size={17} />
+        <span>Install</span>
+      </button>
+      {helpMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="install-help-title"
+            className="card w-full max-w-sm p-6"
+          >
+            <h2 id="install-help-title" className="text-lg font-bold">
+              Install Jurnal Trading
+            </h2>
+            <p className="muted mt-2 text-sm">{helpMessage}</p>
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setHelpMessage(null)}
+              >
+                Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

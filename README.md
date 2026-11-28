@@ -53,7 +53,7 @@ Buka http://localhost:3000
 
 Aplikasi ini sudah menyertakan `public/manifest.json`, ikon di `public/icons/`, halaman `public/offline.html`, dan service worker ringan di `public/sw.js`.
 
-- Buka aplikasi di Chrome/Edge (HP atau desktop) → menu browser → **Install app / Add to Home screen**.
+- Klik tombol **Install** di header untuk memasang aplikasi jika browser mendukung prompt install. Jika tidak, gunakan menu browser → **Install app / Add to Home screen** (iOS: **Share → Add to Home Screen**).
 - Service worker hanya didaftarkan di build produksi (`npm run build && npm run start`), bukan saat `npm run dev`, supaya aset tidak tercache saat development.
 - Aset statis (`/_next/static`, ikon, manifest) memakai *cache-first*; halaman memakai *network-first* dengan fallback halaman offline. Export CSV sengaja tidak dicache.
 - Jika mengubah aset inti/ikona, naikkan `CACHE_VERSION` di `public/sw.js` agar cache lama dibersihkan otomatis.

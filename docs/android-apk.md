@@ -100,6 +100,8 @@ NEXT_PUBLIC_ANDROID_APK_URL="https://github.com/USER/REPO/releases/latest/downlo
 
 Tombol **Install App** di header akan menampilkan opsi **Download APK Android** saat prompt install native tidak tersedia.
 
+Saat memasang APK yang diunduh dari luar Play Store, Android dapat meminta izin untuk memasang aplikasi dari sumber tersebut. TWA tetap memerlukan internet dan mengandalkan situs produksi.
+
 ## Nilai yang disarankan
 
 | Field | Nilai |
