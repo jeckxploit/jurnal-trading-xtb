@@ -85,8 +85,20 @@ Buat `capacitor.config.ts` (contoh ada di repo) dengan `server.url = "https://ju
 
 - `public/manifest.json` — identitas PWA (nama, ikon, warna, display).
 - `public/.well-known/assetlinks.json` — template Digital Asset Links untuk TWA. **Wajib diisi fingerprint SHA-256** signing key Android.
+- `twa-manifest.json` — konfigurasi Bubblewrap/TWA (package ID, ikon, host, signing key path).
+- `.github/workflows/build-android-apk.yml` — workflow GitHub Actions untuk build APK/AAB via Bubblewrap (manual `workflow_dispatch`). Untuk release, set secret `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`.
 - `capacitor.config.example.ts` — contoh konfigurasi Capacitor tanpa menambah dependency/build Android ke proyek Next.js utama.
 - `docs/android-apk.md` — panduan ini.
+
+## Download APK dari web
+
+Jika APK sudah dipublikasikan (mis. GitHub Releases), set env var di Vercel:
+
+```env
+NEXT_PUBLIC_ANDROID_APK_URL="https://github.com/USER/REPO/releases/latest/download/jurnal-trading.apk"
+```
+
+Tombol **Install App** di header akan menampilkan opsi **Download APK Android** saat prompt install native tidak tersedia.
 
 ## Nilai yang disarankan
 

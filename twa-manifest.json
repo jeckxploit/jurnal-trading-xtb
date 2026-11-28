@@ -1,0 +1,65 @@
+{
+  "packageId": "app.vercel.jurnal_trading.twa",
+  "host": "jurnal-trading.vercel.app",
+  "name": "Jurnal Trading XTB",
+  "launcherName": "Jurnal XTB",
+  "display": "standalone",
+  "themeColor": "#070A11",
+  "themeColorDark": "#070A11",
+  "navigationColor": "#070A11",
+  "navigationColorDark": "#070A11",
+  "navigationDividerColor": "#070A11",
+  "navigationDividerColorDark": "#070A11",
+  "backgroundColor": "#070A11",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://jurnal-trading.vercel.app/icons/icon-512.png",
+  "maskableIconUrl": "https://jurnal-trading.vercel.app/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "jurnal-trading"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Tambah Trade",
+      "shortName": "Tambah",
+      "url": "/trades/new",
+      "chosenIconUrl": "https://jurnal-trading.vercel.app/icons/icon-192.png"
+    },
+    {
+      "name": "Import XTB",
+      "shortName": "Import",
+      "url": "/import",
+      "chosenIconUrl": "https://jurnal-trading.vercel.app/icons/icon-192.png"
+    },
+    {
+      "name": "Evaluasi & Laporan",
+      "shortName": "Laporan",
+      "url": "/evaluasi",
+      "chosenIconUrl": "https://jurnal-trading.vercel.app/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://jurnal-trading.vercel.app/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://jurnal-trading.vercel.app/",
+  "minSdkVersion": 21,
+  "orientation": "portrait-primary",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "appVersion": "1.0.0"
+}
