@@ -1,0 +1,65 @@
+{
+  "id": "/",
+  "name": "Jurnal Trading XTB",
+  "short_name": "Jurnal XTB",
+  "description": "Jurnal trading dan analitik performa dengan P&L dalam Rupiah.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#070a11",
+  "theme_color": "#070a11",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tambah Trade",
+      "short_name": "Tambah",
+      "url": "/trades/new"
+    },
+    {
+      "name": "Import XTB",
+      "short_name": "Import",
+      "url": "/import"
+    },
+    {
+      "name": "Evaluasi & Laporan",
+      "short_name": "Laporan",
+      "url": "/evaluasi"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Jurnal Trading XTB">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111a2b"/>
+      <stop offset="1" stop-color="#070a11"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#8b9cff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="12" y="12" width="488" height="488" rx="102" fill="none" stroke="#8b9cff" stroke-opacity=".28" stroke-width="6"/>
+
+  <g fill="#8b9cff" opacity=".55">
+    <rect x="112" y="286" width="46" height="114" rx="12"/>
+    <rect x="188" y="230" width="46" height="170" rx="12"/>
+    <rect x="264" y="264" width="46" height="136" rx="12"/>
+    <rect x="340" y="176" width="46" height="224" rx="12"/>
+  </g>
+
+  <path d="M108 330 L190 252 L252 292 L356 166"
+        fill="none" stroke="url(#line)" stroke-width="26"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="356" cy="166" r="20" fill="#34d399" stroke="#070a11" stroke-width="8"/>
+  <path d="M352 142 h28 v28" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

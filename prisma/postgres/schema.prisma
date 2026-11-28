@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Trade {
+  id          String    @id @default(cuid())
+  ticker      String
+  side        String    // LONG | SHORT
+  entryDate   DateTime
+  exitDate    DateTime?
+  entryPrice  Float
+  exitPrice   Float?
+  shares      Float
+  commission  Float     @default(0)
+  targetPrice Float?
+  stopLoss    Float?
+  strategy    String
+  psychology  String?
+  notes       String?
+  chartImage  String?
+  importKey   String?   @unique // sidik jari baris ekspor XTB untuk deteksi duplikat
+  // Nilai persis dari laporan broker. Profit/Loss XTB sudah dalam currency laporan
+  // (IDR) dan disimpan apa adanya — conversion rate hanya metadata, bukan pembagi.
+  // RETURN memakai Purchase Value / Sale Value − Profit/Loss sebagai dasar.
+  brokerNetPnl        Float?
+  purchaseValue       Float?
+  saleValue           Float?
+  openConversionRate  Float?
+  closeConversionRate Float?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([entryDate])
+  @@index([ticker])
+}
+
+model ReviewNote {
+  id         String   @id @default(cuid())
+  periodType String   // WEEKLY | MONTHLY
+  periodKey  String   // contoh: 2026-W48 atau 2026-11
+  whatWorked String?
+  mistakes   String?
+  nextGoals  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([periodType, periodKey])
+}
