@@ -10,3 +10,12 @@ public/uploads/*
 !public/uploads/.gitkeep
 next-env.d.ts
 *.tsbuildinfo
+
+# Android / Capacitor (generated locally when packaging APK)
+android/
+ios/
+.capacitor/
+capacitor.config.ts
+*.keystore
+*.jks
+keystore.properties

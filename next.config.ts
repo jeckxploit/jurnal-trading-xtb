@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
         source: "/manifest.json",
         headers: [{ key: "Content-Type", value: "application/manifest+json" }],
       },
+      {
+        source: "/.well-known/assetlinks.json",
+        headers: [{ key: "Content-Type", value: "application/json; charset=utf-8" }],
+      },
     ];
   },
 };
