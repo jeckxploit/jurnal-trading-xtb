@@ -1,28 +1,28 @@
 import { cache } from "react";
 import { periodRange, type PeriodType } from "@/lib/period";
-import { prisma } from "@/lib/prisma";
+import { findReviewNote, listTrades } from "@/lib/store";
 import { buildAnalytics, enrichTrade, type EnrichedTrade } from "@/lib/trade";
 
 /**
- * Data laporan di-cache per request. Query trade dan catatan evaluasi
- * dijalankan paralel karena keduanya tidak saling bergantung.
+ * Data laporan di-cache per request. Satu pembacaan trade + satu catatan,
+ * dijalankan paralel. Keduanya aman tanpa database.
  */
 export const getReportData = cache(async (type: PeriodType, period: string) => {
   const { start, end } = periodRange(type, period);
-  const [raw, note] = await Promise.all([
-    prisma.trade.findMany({
-      where: {
-        OR: [
-          { exitDate: { gte: start, lt: end } },
-          { exitDate: null, entryDate: { gte: start, lt: end } },
-        ],
-      },
-      orderBy: { entryDate: "asc" },
-    }),
-    prisma.reviewNote.findUnique({
-      where: { periodType_periodKey: { periodType: type, periodKey: period } },
-    }),
+  const [allTrades, note] = await Promise.all([
+    listTrades(),
+    findReviewNote(type, period),
   ]);
+
+  const raw = allTrades
+    .filter(
+      (trade) =>
+        (trade.exitDate !== null &&
+          trade.exitDate >= start &&
+          trade.exitDate < end) ||
+        (trade.exitDate === null && trade.entryDate >= start && trade.entryDate < end),
+    )
+    .sort((a, b) => new Date(a.entryDate).getTime() - new Date(b.entryDate).getTime());
 
   const trades: EnrichedTrade[] = raw.map(enrichTrade);
   const analytics = buildAnalytics(trades);

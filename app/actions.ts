@@ -7,7 +7,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ImportedTradeInput } from "@/lib/import";
 import type { PeriodType } from "@/lib/period";
-import { prisma } from "@/lib/prisma";
+import {
+  createTrade as storeCreateTrade,
+  createTrades as storeCreateTrades,
+  deleteTrade as storeDeleteTrade,
+  findTrade as storeFindTrade,
+  listTrades as storeListTrades,
+  updateTrade as storeUpdateTrade,
+  upsertReviewNote as storeUpsertReviewNote,
+} from "@/lib/store";
 import { PSYCHOLOGIES, SIDES, STRATEGIES } from "@/lib/trade";
 
 export type ActionResult = { ok: false; error: string } | { ok: true; id: string };
@@ -160,16 +168,14 @@ export async function createTrade(formData: FormData): Promise<ActionResult | vo
     return fail(error instanceof Error ? error.message : "Gagal mengunggah gambar.");
   }
 
-  const trade = await prisma.trade.create({
-    data: { ...data, chartImage },
-  });
+  const trade = await storeCreateTrade({ ...data, chartImage });
 
   refresh();
   redirect(`/trades?created=${trade.id}`);
 }
 
 export async function updateTrade(id: string, formData: FormData): Promise<ActionResult | void> {
-  const existing = await prisma.trade.findUnique({ where: { id } });
+  const existing = await storeFindTrade(id);
   if (!existing) return fail("Transaksi tidak ditemukan.");
 
   const data = validate(formData);
@@ -191,20 +197,17 @@ export async function updateTrade(id: string, formData: FormData): Promise<Actio
     return fail(error instanceof Error ? error.message : "Gagal mengunggah gambar.");
   }
 
-  await prisma.trade.update({
-    where: { id },
-    data: { ...data, chartImage },
-  });
+  await storeUpdateTrade(id, { ...data, chartImage });
 
   refresh();
   redirect(`/trades?updated=${id}`);
 }
 
 export async function deleteTrade(id: string): Promise<ActionResult> {
-  const existing = await prisma.trade.findUnique({ where: { id } });
+  const existing = await storeFindTrade(id);
   if (!existing) return fail("Transaksi tidak ditemukan.");
 
-  await prisma.trade.delete({ where: { id } });
+  await storeDeleteTrade(id);
   if (existing.chartImage?.startsWith("/uploads/")) {
     await fs
       .unlink(path.join(process.cwd(), "public", "uploads", path.basename(existing.chartImage)))
@@ -243,18 +246,7 @@ export async function importTrades(rows: ImportedTradeInput[]): Promise<ImportRe
   if (rows.length > 2000)
     return { ok: false, error: "Maksimal 2000 baris per sekali import." };
 
-  const existing = await prisma.trade.findMany({
-    select: {
-      importKey: true,
-      ticker: true,
-      side: true,
-      entryDate: true,
-      exitDate: true,
-      entryPrice: true,
-      exitPrice: true,
-      shares: true,
-    },
-  });
+  const existing = await storeListTrades();
   const usedKeys = new Set<string>();
   const usedComposites = new Set<string>();
 
@@ -306,16 +298,19 @@ export async function importTrades(rows: ImportedTradeInput[]): Promise<ImportRe
   }
 
   if (toCreate.length) {
-    await prisma.trade.createMany({
-      data: toCreate.map((row) => ({
+    await storeCreateTrades(
+      toCreate.map((row) => ({
         ...row,
         entryDate: new Date(row.entryDate),
         exitDate: row.exitDate ? new Date(row.exitDate) : null,
         strategy: row.strategy.slice(0, 100) || "Import XTB",
         psychology: row.psychology?.slice(0, 100) || null,
         notes: row.notes?.slice(0, 1000) || null,
+        targetPrice: null,
+        stopLoss: null,
+        chartImage: null,
       })),
-    });
+    );
   }
 
   refresh();
@@ -337,20 +332,10 @@ export async function saveReviewNote(input: {
     return fail("Periode evaluasi tidak valid.");
 
   const clean = (value: string) => (value || "").trim().slice(0, 5000);
-  const note = await prisma.reviewNote.upsert({
-    where: { periodType_periodKey: { periodType, periodKey } },
-    update: {
-      whatWorked: clean(input.whatWorked),
-      mistakes: clean(input.mistakes),
-      nextGoals: clean(input.nextGoals),
-    },
-    create: {
-      periodType,
-      periodKey,
-      whatWorked: clean(input.whatWorked),
-      mistakes: clean(input.mistakes),
-      nextGoals: clean(input.nextGoals),
-    },
+  const note = await storeUpsertReviewNote(periodType, periodKey, {
+    whatWorked: clean(input.whatWorked),
+    mistakes: clean(input.mistakes),
+    nextGoals: clean(input.nextGoals),
   });
 
   refresh();

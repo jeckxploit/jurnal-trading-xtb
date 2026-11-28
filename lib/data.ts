@@ -1,13 +1,12 @@
 import { cache } from "react";
-import { prisma } from "@/lib/prisma";
+import { listTrades } from "@/lib/store";
 import { enrichTrade } from "@/lib/trade";
 
 /**
- * Satu query untuk seluruh trade per request. React `cache` memastikan
- * pemanggilan dari beberapa komponen dalam request yang sama tidak
- * mengulang query Prisma.
+ * Satu pembacaan data per request. Memakai lapisan data aman: tetap berjalan
+ * dengan penyimpanan in-memory bila tidak ada database.
  */
 export const getAllTrades = cache(async () => {
-  const trades = await prisma.trade.findMany({ orderBy: { entryDate: "desc" } });
+  const trades = await listTrades();
   return trades.map(enrichTrade);
 });

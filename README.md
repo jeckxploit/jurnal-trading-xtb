@@ -58,9 +58,18 @@ Aplikasi ini sudah menyertakan `public/manifest.json`, ikon di `public/icons/`, 
 - Aset statis (`/_next/static`, ikon, manifest) memakai *cache-first*; halaman memakai *network-first* dengan fallback halaman offline. Export CSV sengaja tidak dicache.
 - Jika mengubah aset inti/ikona, naikkan `CACHE_VERSION` di `public/sw.js` agar cache lama dibersihkan otomatis.
 
-## Deploy ke Vercel (PostgreSQL)
+## Berjalan tanpa database (Vercel tanpa DB eksternal)
 
-Secara lokal aplikasi memakai SQLite (`prisma/dev.db`). Untuk Vercel, arahkan ke PostgreSQL:
+Aplikasi **langsung jalan tanpa `DATABASE_URL`**. Semua server component, API route, dan server action memakai helper di `lib/store.ts`:
+
+- Jika `DATABASE_URL` tidak di-set (atau `JT_DISABLE_DB=1`), Prisma **tidak dipanggil sama sekali** — data dibaca/ditulis ke penyimpanan **in-memory** per instance server.
+- Jika koneksi database gagal, error ditangkap dan aplikasi otomatis beralih ke memori; halaman tidak melempar `PrismaClientKnownRequestError`.
+- Import XTB, tambah/edit/hapus trade, kalkulator, dashboard, kalender, dan laporan tetap berfungsi memakai data memori tersebut.
+- **Catatan:** data in-memory bersifat sementara dan tidak dibagikan antar instance serverless. Setiap *cold start* dimulai dari kosong. Untuk data permanen, tetap siapkan PostgreSQL seperti di bawah.
+
+## Deploy ke Vercel (opsional: PostgreSQL)
+
+Secara lokal aplikasi memakai SQLite (`prisma/dev.db`). Untuk persistensi di Vercel, arahkan ke PostgreSQL:
 
 1. Buat database PostgreSQL (Vercel Marketplace, Neon, Supabase, dll). Gunakan **connection pooler** untuk serverless agar tidak kehabisan koneksi.
 2. Di Vercel → **Project Settings → Environment Variables**, tambahkan:

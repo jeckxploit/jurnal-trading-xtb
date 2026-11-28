@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { TradeForm } from "@/components/trade-form";
-import { prisma } from "@/lib/prisma";
+import { findTrade } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditTradePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const trade = await prisma.trade.findUnique({ where: { id } });
+  const trade = await findTrade(id);
   if (!trade) notFound();
 
   return (
