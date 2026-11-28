@@ -1,14 +1,14 @@
 /* Service worker ringan untuk Jurnal Trading XTB.
  * Versi cache: naikkan angka di bawah setiap kali aset inti berubah. */
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE_NAME = `jurnal-xtb-${CACHE_VERSION}`;
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 
 const PRECACHE = [
   "/offline.html",
-  "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
   "/icons/apple-touch-icon.png",
 ];
 
@@ -37,13 +37,17 @@ self.addEventListener("activate", (event) => {
 
 async function cacheFirst(request) {
   const cache = await caches.open(STATIC_CACHE);
-  const cached = await cache.match(request, { ignoreSearch: true });
+  const cached = await cache.match(request);
   if (cached) return cached;
 
   try {
     const response = await fetch(request);
     if (response && response.ok && response.type === "basic") {
-      cache.put(request, response.clone());
+      try {
+        await cache.put(request, response.clone());
+      } catch (error) {
+        console.warn("[sw] Gagal menyimpan aset ke cache:", error);
+      }
     }
     return response;
   } catch (error) {
@@ -87,10 +91,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Biarkan chunk Next.js mengikuti URL dan cache immutable dari deployment.
   if (
-    url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
-    url.pathname === "/manifest.json" ||
     url.pathname === "/favicon.ico" ||
     url.pathname === "/offline.html"
   ) {
