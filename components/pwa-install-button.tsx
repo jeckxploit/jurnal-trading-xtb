@@ -23,15 +23,15 @@ function isIos() {
 export function PwaInstallButton({ className = "" }: { className?: string }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
-  const [iosHint, setIosHint] = useState(false);
-  const [showIosHelp, setShowIosHelp] = useState(false);
+  const [ios, setIos] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     if (isStandalone()) {
       setInstalled(true);
       return;
     }
-    if (isIos()) setIosHint(true);
+    setIos(isIos());
 
     const onBeforeInstall = (event: Event) => {
       event.preventDefault();
@@ -41,7 +41,7 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
     const onInstalled = () => {
       setInstalled(true);
       setPromptEvent(null);
-      setShowIosHelp(false);
+      setShowHelp(false);
     };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
@@ -52,17 +52,20 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
     };
   }, []);
 
-  if (installed || (!promptEvent && !iosHint)) return null;
+  if (installed) return null;
 
   async function install() {
     if (promptEvent) {
       await promptEvent.prompt();
-      const { outcome } = await promptEvent.userChoice;
-      if (outcome === "accepted") setInstalled(true);
-      setPromptEvent(null);
+      try {
+        const { outcome } = await promptEvent.userChoice;
+        if (outcome === "accepted") setInstalled(true);
+      } finally {
+        setPromptEvent(null);
+      }
       return;
     }
-    setShowIosHelp(true);
+    setShowHelp(true);
   }
 
   return (
@@ -78,13 +81,13 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
         <span className="hidden sm:inline">Install App</span>
       </button>
 
-      {showIosHelp && (
+      {showHelp && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Cara install aplikasi"
-          onClick={() => setShowIosHelp(false)}
+          onClick={() => setShowHelp(false)}
         >
           <div
             className="w-full max-w-sm rounded-2xl border p-5 shadow-xl"
@@ -96,20 +99,35 @@ export function PwaInstallButton({ className = "" }: { className?: string }) {
               <button
                 type="button"
                 className="btn btn-ghost h-8 w-8 !px-0"
-                onClick={() => setShowIosHelp(false)}
+                onClick={() => setShowHelp(false)}
                 aria-label="Tutup"
               >
                 <X size={16} />
               </button>
             </div>
-            <p className="muted text-sm leading-relaxed">
-              Di iPhone/iPad, browser tidak menampilkan prompt install otomatis. Untuk menginstall:
-            </p>
-            <ol className="muted mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
-              <li>Tekan tombol <strong style={{ color: "var(--text)" }}>Share</strong> di Safari.</li>
-              <li>Pilih <strong style={{ color: "var(--text)" }}>Add to Home Screen</strong>.</li>
-              <li>Tekan <strong style={{ color: "var(--text)" }}>Add</strong>.</li>
-            </ol>
+            {ios ? (
+              <>
+                <p className="muted text-sm leading-relaxed">
+                  Di iPhone/iPad, browser tidak menampilkan prompt install otomatis. Untuk menginstall:
+                </p>
+                <ol className="muted mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+                  <li>Tekan tombol <strong style={{ color: "var(--text)" }}>Share</strong> di Safari.</li>
+                  <li>Pilih <strong style={{ color: "var(--text)" }}>Add to Home Screen</strong>.</li>
+                  <li>Tekan <strong style={{ color: "var(--text)" }}>Add</strong>.</li>
+                </ol>
+              </>
+            ) : (
+              <>
+                <p className="muted text-sm leading-relaxed">
+                  Untuk menginstall di Google Chrome:
+                </p>
+                <ol className="muted mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+                  <li>Buka menu browser <strong style={{ color: "var(--text)" }}>(⋮)</strong> di kanan atas.</li>
+                  <li>Pilih <strong style={{ color: "var(--text)" }}>Install app</strong> / <strong style={{ color: "var(--text)" }}>Pasang aplikasi</strong> atau <strong style={{ color: "var(--text)" }}>Add to Home screen</strong>.</li>
+                  <li>Jika opsi belum muncul, pastikan situs dibuka lewat <strong style={{ color: "var(--text)" }}>HTTPS</strong>, aplikasi belum terpasang, dan coba refresh sekali.</li>
+                </ol>
+              </>
+            )}
           </div>
         </div>
       )}
