@@ -35,7 +35,7 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Prepare SDK structure for Bubblewrap
+      - name: Prepare SDK & Bubblewrap config
         run: |
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           if [ ! -e "$ANDROID_HOME/cmdline-tools/latest" ]; then
@@ -51,6 +51,7 @@ jobs:
             "androidSdkPath": "$ANDROID_HOME"
           }
           CFG
+          ls -la "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools"
 
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
