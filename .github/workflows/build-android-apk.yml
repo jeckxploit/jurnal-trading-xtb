@@ -65,7 +65,7 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
-          bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
+          yes "Y" | bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
 
       - name: Publish APK to GitHub Releases
         if: ${{ inputs.release }}
