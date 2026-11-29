@@ -73,10 +73,15 @@ jobs:
             printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
           fi
 
+          MANIFEST_XML="app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST_XML" ]; then
+            sed -i -E 's/[[:space:]]+package="[^"]*"//g' "$MANIFEST_XML"
+          fi
+
       - name: Build APK & AAB with Gradle
         env:
           KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
-          KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
+          KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
         run: |
           chmod +x ./gradlew
           if [ "${{ inputs.release }}" = "true" ]; then
