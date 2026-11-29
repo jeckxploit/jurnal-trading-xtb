@@ -51,7 +51,7 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Configure Bubblewrap JDK
+      - name: Configure & install Bubblewrap SDK
         run: |
           mkdir -p "$HOME/.bubblewrap"
           cat <<CFG > "$HOME/.bubblewrap/config.json"
@@ -59,13 +59,15 @@ jobs:
             "jdkPath": "$JAVA_HOME"
           }
           CFG
+          printf 'Y\nY\nY\nY\nY\n' | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
+          ls -la
 
       - name: Build TWA project
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
-          yes "Y" | bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
+          printf 'Y\nY\nY\n' | bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
 
       - name: Publish APK to GitHub Releases
         if: ${{ inputs.release }}
