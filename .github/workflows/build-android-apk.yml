@@ -35,6 +35,29 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
+      - name: Prepare SDK & Bubblewrap config
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_DIR/cmdline-tools"
+          if [ ! -e "$SDK_DIR/cmdline-tools/latest" ]; then
+            VER_DIR=$(find "$SDK_DIR/cmdline-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+            if [ -n "$VER_DIR" ]; then
+              ln -s "$VER_DIR" "$SDK_DIR/cmdline-tools/latest"
+            fi
+          fi
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
+          fi
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<CFG > "$HOME/.bubblewrap/config.json"
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$SDK_DIR"
+          }
+          CFG
+          echo "SDK_DIR=$SDK_DIR"
+          ls -la "$SDK_DIR/cmdline-tools"
+
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
@@ -56,23 +79,15 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Update TWA project & build APK via Gradle
+      - name: Build TWA project
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
-          ORG_GRADLE_PROJECT_android_injected_invoked_from_ide: "true"
         run: |
-          mkdir -p "$HOME/.bubblewrap"
-          cat <<CFG > "$HOME/.bubblewrap/config.json"
-          {
-            "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$ANDROID_HOME"
-          }
-          CFG
           if [ ! -f build.gradle ]; then
-            bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
+            yes "" | bubblewrap init --manifest ./twa-manifest.json
           fi
-          bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json || ./gradlew assembleRelease
+          bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
 
       - name: Publish APK to GitHub Releases
         if: ${{ inputs.release }}
