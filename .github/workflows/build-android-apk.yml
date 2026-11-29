@@ -60,27 +60,34 @@ jobs:
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
-          if [ ! -f build.gradle ]; then
-            bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation --no-install-sdk || \
-            printf 'n\n' | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
+          if [ ! -f ./gradlew ]; then
+            printf 'n\n%s\n%s\ny\ny\n' "$JAVA_HOME" "$SDK_DIR" | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
           fi
           printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
           ls -la
+          find . -maxdepth 3 -name "gradlew" || true
 
       - name: Build APK & AAB with Gradle
         env:
           KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
-          chmod +x ./gradlew
+          GRADLEW=$(find . -maxdepth 3 -name "gradlew" | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew not found after update" >&2
+            exit 1
+          fi
+          GRADLE_DIR=$(dirname "$GRADLEW")
+          chmod +x "$GRADLEW"
+          printf 'sdk.dir=%s\n' "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" > "$GRADLE_DIR/local.properties"
           if [ "${{ inputs.release }}" = "true" ]; then
-            ./gradlew assembleRelease bundleRelease \
+            (cd "$GRADLE_DIR" && ./gradlew assembleRelease bundleRelease \
               -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
               -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
               -Pandroid.injected.signing.key.alias="jurnal-trading" \
-              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD")
           else
-            ./gradlew assembleDebug
+            (cd "$GRADLE_DIR" && ./gradlew assembleDebug)
           fi
 
       - name: Publish APK to GitHub Releases
@@ -88,7 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK_FILE=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          APK_FILE=$(find . -path "*/build/outputs/apk/*.apk" | head -n 1)
           if [ -z "$APK_FILE" ]; then
             echo "No APK file found" >&2
             exit 1
@@ -105,8 +112,8 @@ jobs:
         with:
           name: jurnal-trading-android
           path: |
-            app/build/outputs/apk/**/*.apk
-            app/build/outputs/bundle/**/*.aab
+            **/build/outputs/apk/**/*.apk
+            **/build/outputs/bundle/**/*.aab
             assetlinks.json
           if-no-files-found: warn
 
