@@ -30,11 +30,6 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0
-
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
@@ -56,17 +51,17 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Prepare Bubblewrap config
+      - name: Configure Bubblewrap SDK & JDK
         run: |
-          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$HOME/.bubblewrap"
+          BUBBLEWRAP_SDK_DIR="$HOME/android-sdk"
+          mkdir -p "$BUBBLEWRAP_SDK_DIR" "$HOME/.bubblewrap"
           cat <<CFG > "$HOME/.bubblewrap/config.json"
           {
             "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$SDK_DIR"
+            "androidSdkPath": "$BUBBLEWRAP_SDK_DIR"
           }
           CFG
-          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
+          yes | bubblewrap install || true
 
       - name: Build TWA project
         env:
