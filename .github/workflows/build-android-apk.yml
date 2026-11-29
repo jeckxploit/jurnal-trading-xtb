@@ -38,6 +38,16 @@ jobs:
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
+      - name: Configure Bubblewrap paths
+        run: |
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<CFG > "$HOME/.bubblewrap/config.json"
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          CFG
+
       - name: Restore signing key
         if: ${{ inputs.release }}
         env:
