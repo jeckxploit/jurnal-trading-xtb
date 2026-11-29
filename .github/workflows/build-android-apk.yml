@@ -56,7 +56,7 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Configure Bubblewrap & generate TWA project
+      - name: Configure Bubblewrap & generate Gradle project
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           mkdir -p "$HOME/.bubblewrap"
@@ -68,8 +68,9 @@ jobs:
           CFG
           printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
 
-          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+          if [ ! -f gradlew ]; then
             bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation
+            printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
           fi
 
       - name: Build APK & AAB with Gradle
@@ -77,10 +78,6 @@ jobs:
           KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
-          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
-            echo "Gradle project not initialized (missing settings.gradle)" >&2
-            exit 1
-          fi
           chmod +x ./gradlew
           if [ "${{ inputs.release }}" = "true" ]; then
             ./gradlew assembleRelease bundleRelease \
