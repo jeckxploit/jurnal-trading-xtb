@@ -55,8 +55,6 @@ jobs:
             "androidSdkPath": "$SDK_DIR"
           }
           CFG
-          echo "SDK_DIR=$SDK_DIR"
-          ls -la "$SDK_DIR/cmdline-tools"
 
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
@@ -84,9 +82,6 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
-          if [ ! -f build.gradle ]; then
-            yes "" | bubblewrap init --manifest ./twa-manifest.json
-          fi
           bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
 
       - name: Publish APK to GitHub Releases
