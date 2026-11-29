@@ -35,11 +35,15 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Install Bubblewrap
-        run: npm install -g @bubblewrap/cli
-
-      - name: Configure Bubblewrap paths
+      - name: Prepare SDK structure for Bubblewrap
         run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          if [ ! -e "$ANDROID_HOME/cmdline-tools/latest" ]; then
+            LATEST_DIR=$(find "$ANDROID_HOME/cmdline-tools" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$LATEST_DIR" ]; then
+              ln -s "$LATEST_DIR" "$ANDROID_HOME/cmdline-tools/latest"
+            fi
+          fi
           mkdir -p "$HOME/.bubblewrap"
           cat <<CFG > "$HOME/.bubblewrap/config.json"
           {
@@ -47,6 +51,9 @@ jobs:
             "androidSdkPath": "$ANDROID_HOME"
           }
           CFG
+
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
 
       - name: Restore signing key
         if: ${{ inputs.release }}
