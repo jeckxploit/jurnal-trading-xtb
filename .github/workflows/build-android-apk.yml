@@ -69,7 +69,7 @@ jobs:
           printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
 
           if [ ! -f gradlew ]; then
-            bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation
+            printf 'n\n' | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation
             printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
           fi
 
