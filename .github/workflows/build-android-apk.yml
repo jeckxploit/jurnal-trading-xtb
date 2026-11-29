@@ -39,11 +39,10 @@ jobs:
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           mkdir -p "$SDK_DIR/cmdline-tools"
-          if [ ! -e "$SDK_DIR/cmdline-tools/latest" ]; then
-            VER_DIR=$(find "$SDK_DIR/cmdline-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-            if [ -n "$VER_DIR" ]; then
-              ln -s "$VER_DIR" "$SDK_DIR/cmdline-tools/latest"
-            fi
+          VER_DIR=$(find "$SDK_DIR/cmdline-tools" -mindepth 1 -maxdepth 1 -type d ! -name "latest" | sort -V | tail -n 1)
+          if [ -n "$VER_DIR" ] && [ ! -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            rm -rf "$SDK_DIR/cmdline-tools/latest"
+            cp -r "$VER_DIR" "$SDK_DIR/cmdline-tools/latest"
           fi
           if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
@@ -55,6 +54,7 @@ jobs:
             "androidSdkPath": "$SDK_DIR"
           }
           CFG
+          ls -la "$SDK_DIR/cmdline-tools/latest/bin" "$SDK_DIR/platforms" "$SDK_DIR/build-tools"
 
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
