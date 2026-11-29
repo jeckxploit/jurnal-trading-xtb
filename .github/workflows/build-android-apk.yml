@@ -35,24 +35,6 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Prepare SDK & Bubblewrap config
-        run: |
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          if [ ! -e "$ANDROID_HOME/cmdline-tools/latest" ]; then
-            LATEST_DIR=$(find "$ANDROID_HOME/cmdline-tools" -mindepth 1 -maxdepth 1 -type d | head -n 1)
-            if [ -n "$LATEST_DIR" ]; then
-              ln -s "$LATEST_DIR" "$ANDROID_HOME/cmdline-tools/latest"
-            fi
-          fi
-          mkdir -p "$HOME/.bubblewrap"
-          cat <<CFG > "$HOME/.bubblewrap/config.json"
-          {
-            "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$ANDROID_HOME"
-          }
-          CFG
-          ls -la "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools"
-
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
@@ -74,12 +56,23 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Build TWA project
+      - name: Update TWA project & build APK via Gradle
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
+          ORG_GRADLE_PROJECT_android_injected_invoked_from_ide: "true"
         run: |
-          bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<CFG > "$HOME/.bubblewrap/config.json"
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          CFG
+          if [ ! -f build.gradle ]; then
+            bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
+          fi
+          bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json || ./gradlew assembleRelease
 
       - name: Publish APK to GitHub Releases
         if: ${{ inputs.release }}
