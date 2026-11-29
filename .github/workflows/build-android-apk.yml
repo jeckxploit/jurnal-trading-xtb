@@ -35,8 +35,10 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Install Bubblewrap
-        run: npm install -g @bubblewrap/cli
+      - name: Install Bubblewrap & Gradle
+        run: |
+          npm install -g @bubblewrap/cli
+          sudo apt-get update -qq && sudo apt-get install -y -qq gradle
 
       - name: Restore signing key
         if: ${{ inputs.release }}
@@ -56,30 +58,42 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Generate TWA project files
+      - name: Prepare TWA project & Gradle wrapper
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
-          if [ ! -f ./gradlew ]; then
-            printf 'n\n%s\n%s\ny\ny\n' "$JAVA_HOME" "$SDK_DIR" | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
+          mkdir -p "$HOME/.bubblewrap"
+          cat <<CFG > "$HOME/.bubblewrap/config.json"
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$SDK_DIR"
+          }
+          CFG
+
+          if [ ! -f build.gradle ]; then
+            bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
           fi
-          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
-          ls -la
-          find . -maxdepth 3 -name "gradlew" || true
+
+          GRADLE_DIR="."
+          if [ ! -f ./build.gradle ] && [ -f ./app/build.gradle ]; then
+            GRADLE_DIR="./app"
+          fi
+
+          printf 'sdk.dir=%s\n' "$SDK_DIR" > "$GRADLE_DIR/local.properties"
+          if [ ! -f "$GRADLE_DIR/gradlew" ]; then
+            (cd "$GRADLE_DIR" && gradle wrapper --gradle-version 8.7 --distribution-type bin)
+          fi
+          ls -la "$GRADLE_DIR"
 
       - name: Build APK & AAB with Gradle
         env:
           KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
           KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
-          GRADLEW=$(find . -maxdepth 3 -name "gradlew" | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "gradlew not found after update" >&2
-            exit 1
+          GRADLE_DIR="."
+          if [ ! -f ./gradlew ] && [ -f ./app/gradlew ]; then
+            GRADLE_DIR="./app"
           fi
-          GRADLE_DIR=$(dirname "$GRADLEW")
-          chmod +x "$GRADLEW"
-          printf 'sdk.dir=%s\n' "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" > "$GRADLE_DIR/local.properties"
+          chmod +x "$GRADLE_DIR/gradlew"
           if [ "${{ inputs.release }}" = "true" ]; then
             (cd "$GRADLE_DIR" && ./gradlew assembleRelease bundleRelease \
               -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
