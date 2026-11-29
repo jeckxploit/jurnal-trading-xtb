@@ -64,8 +64,8 @@ Aplikasi **langsung jalan tanpa `DATABASE_URL`**. Semua server component, API ro
 
 - Jika `DATABASE_URL` tidak di-set (atau `JT_DISABLE_DB=1`), Prisma **tidak dipanggil sama sekali** — data dibaca/ditulis ke penyimpanan **in-memory** per instance server.
 - Jika koneksi database gagal, error ditangkap dan aplikasi otomatis beralih ke memori; halaman tidak melempar `PrismaClientKnownRequestError`.
-- Import XTB, tambah/edit/hapus trade, kalkulator, dashboard, kalender, dan laporan tetap berfungsi memakai data memori tersebut.
-- **Catatan:** data in-memory bersifat sementara dan tidak dibagikan antar instance serverless. Setiap *cold start* dimulai dari kosong. Untuk data permanen, tetap siapkan PostgreSQL seperti di bawah.
+- Di lokal (`npm run dev`/`npm run start`), import XTB, tambah/edit/hapus trade, kalkulator, dashboard, kalender, dan laporan tetap berfungsi memakai data memori tersebut.
+- **Di Vercel, mode memori tidak dipakai untuk penulisan.** Setiap *cold start* dan setiap instance serverless punya memori sendiri, sehingga import bisa dilaporkan berhasil tetapi datanya hilang saat halaman lain dibuka. Karena itu tombol **Simpan** pada halaman `/import` dinonaktifkan dan server action menolak penulisan dengan pesan jelas sampai database permanen tersedia. Untuk data permanen, siapkan PostgreSQL seperti di bawah.
 
 ## Deploy ke Vercel (opsional: PostgreSQL)
 

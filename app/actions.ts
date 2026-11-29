@@ -12,6 +12,7 @@ import {
   createTrades as storeCreateTrades,
   deleteTrade as storeDeleteTrade,
   findTrade as storeFindTrade,
+  getWriteBlocker,
   listTrades as storeListTrades,
   updateTrade as storeUpdateTrade,
   upsertReviewNote as storeUpsertReviewNote,
@@ -158,6 +159,9 @@ function refresh() {
 }
 
 export async function createTrade(formData: FormData): Promise<ActionResult | void> {
+  const blocked = getWriteBlocker();
+  if (blocked) return fail(blocked);
+
   const data = validate(formData);
   if (typeof data === "string") return fail(data);
 
@@ -169,12 +173,17 @@ export async function createTrade(formData: FormData): Promise<ActionResult | vo
   }
 
   const trade = await storeCreateTrade({ ...data, chartImage });
+  const failed = getWriteBlocker();
+  if (failed) return fail(failed);
 
   refresh();
   redirect(`/trades?created=${trade.id}`);
 }
 
 export async function updateTrade(id: string, formData: FormData): Promise<ActionResult | void> {
+  const blocked = getWriteBlocker();
+  if (blocked) return fail(blocked);
+
   const existing = await storeFindTrade(id);
   if (!existing) return fail("Transaksi tidak ditemukan.");
 
@@ -198,16 +207,23 @@ export async function updateTrade(id: string, formData: FormData): Promise<Actio
   }
 
   await storeUpdateTrade(id, { ...data, chartImage });
+  const failed = getWriteBlocker();
+  if (failed) return fail(failed);
 
   refresh();
   redirect(`/trades?updated=${id}`);
 }
 
 export async function deleteTrade(id: string): Promise<ActionResult> {
+  const blocked = getWriteBlocker();
+  if (blocked) return fail(blocked);
+
   const existing = await storeFindTrade(id);
   if (!existing) return fail("Transaksi tidak ditemukan.");
 
   await storeDeleteTrade(id);
+  const failed = getWriteBlocker();
+  if (failed) return fail(failed);
   if (existing.chartImage?.startsWith("/uploads/")) {
     await fs
       .unlink(path.join(process.cwd(), "public", "uploads", path.basename(existing.chartImage)))
@@ -247,6 +263,12 @@ export async function importTrades(rows: ImportedTradeInput[]): Promise<ImportRe
     return { ok: false, error: "Maksimal 2000 baris per sekali import." };
 
   const existing = await storeListTrades();
+  // Di Vercel tanpa database permanen, tulisan hanya masuk memori instance ini
+  // dan akan hilang/hidden di request berikutnya. Lebih baik gagal dengan pesan
+  // jelas daripada melaporkan import berhasil.
+  const blocker = getWriteBlocker();
+  if (blocker) return { ok: false, error: blocker };
+
   const usedKeys = new Set<string>();
   const usedComposites = new Set<string>();
 
@@ -311,6 +333,8 @@ export async function importTrades(rows: ImportedTradeInput[]): Promise<ImportRe
         chartImage: null,
       })),
     );
+    const failed = getWriteBlocker();
+    if (failed) return { ok: false, error: failed };
   }
 
   refresh();
@@ -324,6 +348,9 @@ export async function saveReviewNote(input: {
   mistakes: string;
   nextGoals: string;
 }): Promise<ActionResult> {
+  const blocked = getWriteBlocker();
+  if (blocked) return fail(blocked);
+
   const { periodType, periodKey } = input;
   const validKey =
     periodType === "WEEKLY" ? /^\d{4}-W\d{1,2}$/.test(periodKey) : /^\d{4}-\d{2}$/.test(periodKey);
@@ -337,6 +364,8 @@ export async function saveReviewNote(input: {
     mistakes: clean(input.mistakes),
     nextGoals: clean(input.nextGoals),
   });
+  const failed = getWriteBlocker();
+  if (failed) return fail(failed);
 
   refresh();
   return { ok: true, id: note.id };

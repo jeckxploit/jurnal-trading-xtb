@@ -40,7 +40,7 @@ const SAMPLE_CSV_ROWS: string[][] = [
 ];
 const SAMPLE_CSV = SAMPLE_CSV_ROWS.map((row) => row.join(";")).join("\n");
 
-export function ImportWizard() {
+export function ImportWizard({ blockedReason }: { blockedReason?: string | null }) {
   const [fileName, setFileName] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
   const [rawRows, setRawRows] = useState<Record<string, unknown>[]>([]);
@@ -212,6 +212,10 @@ export function ImportWizard() {
   }
 
   async function save() {
+    if (blockedReason) {
+      setError(blockedReason);
+      return;
+    }
     if (!validRows.length) return;
     setPending(true);
     setError("");
@@ -241,6 +245,15 @@ export function ImportWizard() {
 
   return (
     <div className="space-y-5">
+      {blockedReason && (
+        <div className="card flex items-start gap-2 border-amber-500/30 px-4 py-3 text-xs text-amber-400">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <span>
+            <strong className="font-bold">Penyimpanan permanen belum tersedia.</strong> {blockedReason}
+          </span>
+        </div>
+      )}
+
       {error && (
         <div className="card flex items-center gap-2 border-rose-500/30 px-4 py-3 text-sm text-rose-400">
           <AlertTriangle size={16} /> {error}
@@ -365,10 +378,15 @@ export function ImportWizard() {
                 type="button"
                 className="btn btn-primary"
                 onClick={save}
-                disabled={pending || validRows.length === 0}
+                disabled={pending || Boolean(blockedReason) || validRows.length === 0}
+                title={blockedReason ?? undefined}
               >
                 {pending ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
-                {pending ? "Menyimpan…" : `Simpan ${validRows.length} Trade`}
+                {pending
+                  ? "Menyimpan…"
+                  : blockedReason
+                    ? "Simpan dinonaktifkan"
+                    : `Simpan ${validRows.length} Trade`}
               </button>
             </div>
             <div className="overflow-x-auto">

@@ -16,13 +16,19 @@ interface MemoryStore {
   trades: Trade[];
   notes: ReviewNote[];
   dbUnavailable: boolean;
+  dbError: string | null;
 }
 
 const globalStore = globalThis as typeof globalThis & { __jtStore?: MemoryStore };
 
 function memory(): MemoryStore {
   if (!globalStore.__jtStore) {
-    globalStore.__jtStore = { trades: [], notes: [], dbUnavailable: false };
+    globalStore.__jtStore = {
+      trades: [],
+      notes: [],
+      dbUnavailable: false,
+      dbError: null,
+    };
   }
   return globalStore.__jtStore;
 }
@@ -41,7 +47,43 @@ function hasUsableDatabase(): boolean {
 function markUnavailable(error: unknown): void {
   memory().dbUnavailable = true;
   const message = error instanceof Error ? error.message : String(error);
+  memory().dbError = message;
   console.warn(`[data] Database tidak tersedia, beralih ke penyimpanan memori: ${message}`);
+}
+
+/**
+ * Di Vercel, memori tidak aman untuk transaksi: setiap serverless invocation
+ * punya memori sendiri dan bisa cold-start. Kembalikan alasan jika penulisan
+ * tidak akan persisten, supaya UI tidak melaporkan "sukses" palsu.
+ * Mode demo lokal (tanpa VERCEL) sengaja tetap memakai memori.
+ */
+export function getWriteBlocker(): string | null {
+  if (process.env.VERCEL !== "1") return null;
+
+  const state = memory();
+  if (state.dbUnavailable) {
+    const detail = state.dbError ? ` (${state.dbError})` : "";
+    return (
+      `Database tidak dapat diakses${detail}. Periksa DATABASE_URL di Vercel dan ` +
+      `pastikan migrasi PostgreSQL sudah dijalankan (npm run db:deploy:postgres).`
+    );
+  }
+
+  const url = (process.env.DATABASE_URL ?? "").trim();
+  if (!url) {
+    return (
+      "DATABASE_URL belum diatur di Vercel. Tambahkan koneksi PostgreSQL di Project " +
+      "Settings → Environment Variables, jalankan npm run db:deploy:postgres, lalu deploy ulang."
+    );
+  }
+  if (process.env.JT_DISABLE_DB === "1") {
+    return "JT_DISABLE_DB=1 aktif di Vercel, sehingga data tidak tersimpan permanen. Nonaktifkan variabel ini.";
+  }
+  if (/^file:/i.test(url)) {
+    return "DATABASE_URL masih memakai SQLite (file:). Vercel bersifat read-only — ganti ke PostgreSQL.";
+  }
+
+  return null;
 }
 
 async function readWithFallback<T>(dbRead: () => Promise<T>, fallback: () => T): Promise<T> {
