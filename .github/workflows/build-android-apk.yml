@@ -56,10 +56,7 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Build TWA project (Bubblewrap or Gradle fallback)
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
+      - name: Prepare Bubblewrap config
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           mkdir -p "$HOME/.bubblewrap"
@@ -69,19 +66,14 @@ jobs:
             "androidSdkPath": "$SDK_DIR"
           }
           CFG
+          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
 
-          if bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json; then
-            echo "Bubblewrap build succeeded"
-          else
-            echo "Bubblewrap build failed SDK check; running Gradle directly..."
-            printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
-            chmod +x ./gradlew
-            if [ "${{ inputs.release }}" = "true" ]; then
-              ./gradlew assembleRelease
-            else
-              ./gradlew assembleDebug
-            fi
-          fi
+      - name: Build TWA project
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
+        run: |
+          bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
 
       - name: Publish APK to GitHub Releases
         if: ${{ inputs.release }}
