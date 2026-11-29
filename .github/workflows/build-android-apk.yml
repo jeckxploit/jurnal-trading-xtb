@@ -30,6 +30,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
@@ -51,24 +56,32 @@ jobs:
             -keystore android.keystore -storepass android -keypass android \
             -dname "CN=Jurnal Trading XTB, OU=Dev, O=Jurnal Trading, L=Jakarta, ST=Jakarta, C=ID"
 
-      - name: Configure Bubblewrap JDK
+      - name: Generate TWA project files
         run: |
-          mkdir -p "$HOME/.bubblewrap"
-          cat <<CFG > "$HOME/.bubblewrap/config.json"
-          {
-            "jdkPath": "$JAVA_HOME"
-          }
-          CFG
-
-      - name: Prepare & build TWA project
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
-        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
           if [ ! -f build.gradle ]; then
-            yes "y" | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation
+            bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation --no-install-sdk || \
+            printf 'n\n' | bubblewrap update --manifest ./twa-manifest.json --skipPwaValidation || true
           fi
-          yes "y" | bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
+          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
+          ls -la
+
+      - name: Build APK & AAB with Gradle
+        env:
+          KEYSTORE_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
+          KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
+        run: |
+          chmod +x ./gradlew
+          if [ "${{ inputs.release }}" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="jurnal-trading" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          else
+            ./gradlew assembleDebug
+          fi
 
       - name: Publish APK to GitHub Releases
         if: ${{ inputs.release }}
