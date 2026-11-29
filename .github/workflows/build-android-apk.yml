@@ -32,6 +32,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
@@ -45,7 +47,7 @@ jobs:
             echo "Missing ANDROID_KEYSTORE_BASE64 secret" >&2
             exit 1
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android.keystore
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android.keystore
 
       - name: Generate debug signing key
         if: ${{ !inputs.release }}
@@ -60,6 +62,23 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: ${{ inputs.release && secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
           bubblewrap build --skipPwaValidation --manifest ./twa-manifest.json
+
+      - name: Publish APK to GitHub Releases
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_FILE=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "No APK file found" >&2
+            exit 1
+          fi
+          TAG="v1.0.0-${GITHUB_RUN_NUMBER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE" --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" --title "Jurnal Trading XTB $TAG" --notes "Android TWA APK build #$GITHUB_RUN_NUMBER"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
